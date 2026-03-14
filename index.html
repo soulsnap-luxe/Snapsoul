@@ -1,0 +1,182 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>SnapSoul | Adaptive Luxe</title>
+    <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;600;700;800&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0/css/all.min.css">
+    <style>
+        :root {
+            --bg-grad: linear-gradient(135deg, #f0c9c2 0%, #f9deda 100%);
+            --card-glass: rgba(255, 255, 255, 0.25);
+            --accent: #ff385c;
+            --txt: #2d3436;
+        }
+
+        body.galaxy-mode { --bg-grad: linear-gradient(135deg, #0f0c29 0%, #302b63 50%, #24243e 100%); --accent: #a29bfe; --txt: #ffffff; }
+        body.forest-mode { --bg-grad: linear-gradient(135deg, #134e5e 0%, #71b280 100%); --accent: #2ecc71; --txt: #ffffff; }
+
+        body, html {
+            font-family: 'Plus Jakarta Sans', sans-serif;
+            background: var(--bg-grad);
+            margin: 0; padding: 0; height: 100vh;
+            overflow: hidden; color: var(--txt);
+            transition: background 0.8s ease;
+        }
+
+        /* Top Bar: Clock & Language */
+        .top-nav {
+            position: fixed; top: 20px; width: 100%;
+            display: flex; justify-content: space-between; align-items: center;
+            padding: 0 25px; box-sizing: border-box; z-index: 100;
+        }
+
+        #digital-clock {
+            font-size: 14px; font-weight: 700;
+            background: rgba(255, 255, 255, 0.1); padding: 8px 15px; border-radius: 50px; backdrop-filter: blur(10px);
+        }
+
+        .lang-select {
+            background: rgba(255, 255, 255, 0.2); border: none; padding: 5px 10px;
+            border-radius: 10px; color: inherit; font-weight: 600; outline: none;
+        }
+
+        /* Auth Card */
+        #auth-screen {
+            height: 100vh; display: flex; align-items: center; justify-content: center; padding: 20px; box-sizing: border-box;
+        }
+        .auth-card {
+            background: rgba(255, 255, 255, 0.2); backdrop-filter: blur(40px);
+            padding: 30px; border-radius: 40px; width: 100%; max-width: 350px; 
+            text-align: center; border: 1px solid rgba(255, 255, 255, 0.3);
+            box-shadow: 0 20px 50px rgba(0,0,0,0.1);
+        }
+        .logo { font-size: 38px; font-weight: 800; color: #ff385c; margin-bottom: 20px; }
+        
+        input { 
+            width: 100%; padding: 15px; margin-bottom: 12px; border-radius: 15px; 
+            border: 1px solid rgba(255,255,255,0.4); outline: none; box-sizing: border-box; 
+            background: rgba(255,255,255,0.7); font-size: 15px;
+        }
+        
+        .btn-main { 
+            width: 100%; padding: 16px; background: #2d3436; color: white; 
+            border-radius: 15px; border: none; font-weight: 700; cursor: pointer; font-size: 16px;
+        }
+
+        .toggle-auth { margin-top: 15px; font-size: 14px; cursor: pointer; text-decoration: underline; }
+
+        #error-text { color: #d63031; font-size: 13px; margin-bottom: 10px; display: none; }
+
+        /* Dashboard */
+        #inner-world { display: none; padding: 100px 20px 20px; height: 100vh; box-sizing: border-box; }
+        .vibe-btn { padding: 10px 20px; border-radius: 50px; border: 1px solid rgba(255,255,255,0.3); background: rgba(255,255,255,0.1); color: inherit; cursor: pointer; margin-right: 5px; }
+    </style>
+</head>
+<body>
+
+    <div class="top-nav">
+        <div id="digital-clock">00:00:00</div>
+        <select class="lang-select" onchange="changeLang(this.value)">
+            <option value="en">English</option>
+            <option value="hi">हिन्दी</option>
+        </select>
+    </div>
+
+    <div id="auth-screen">
+        <div class="auth-card">
+            <div class="logo">SnapSoul</div>
+            <h3 id="auth-title">Welcome Back</h3>
+            <div id="error-text"></div>
+            
+            <input type="text" id="userInput" placeholder="Username">
+            <input type="email" id="emailInput" placeholder="Email" style="display:none;">
+            <input type="password" id="passInput" placeholder="Password">
+            
+            <button class="btn-main" id="actionBtn" onclick="handleAuth()">Login</button>
+            
+            <p class="toggle-auth" id="toggleMsg" onclick="toggleAuth()">Don't have an account? Signup</p>
+        </div>
+    </div>
+
+    <div id="inner-world">
+        <h2 id="welcome-text">Hi, <span id="user-display">Soulmate</span></h2>
+        <p id="vibe-prompt">Choose your vibe:</p>
+        <div style="display: flex; gap: 10px;">
+            <button class="vibe-btn" onclick="changeVibe('default')">🌸 Rose</button>
+            <button class="vibe-btn" onclick="changeVibe('galaxy')">🌌 Galaxy</button>
+        </div>
+    </div>
+
+    <script>
+        let currentMode = "login";
+        let currentLang = "en";
+
+        const translations = {
+            en: {
+                welcome: "Welcome Back",
+                signup: "Create Account",
+                loginBtn: "Login",
+                signupBtn: "Sign Up",
+                toggleToSignup: "Don't have an account? Signup",
+                toggleToLogin: "Already have an account? Login",
+                hi: "Hi",
+                vibe: "Choose your vibe:",
+                error: "Invalid details!"
+            },
+            hi: {
+                welcome: "स्वागत है",
+                signup: "खाता बनाएं",
+                loginBtn: "लॉगिन",
+                signupBtn: "साइन अप",
+                toggleToSignup: "खाता नहीं है? साइनअप करें",
+                toggleToLogin: "पहले से खाता है? लॉगिन करें",
+                hi: "नमस्ते",
+                vibe: "अपनी वाइब चुनें:",
+                error: "गलत जानकारी!"
+            }
+        };
+
+        function tick() {
+            document.getElementById('digital-clock').innerText = new Date().toLocaleTimeString();
+        }
+        setInterval(tick, 1000); tick();
+
+        function changeLang(lang) {
+            currentLang = lang;
+            const t = translations[lang];
+            document.getElementById('auth-title').innerText = (currentMode === "login") ? t.welcome : t.signup;
+            document.getElementById('actionBtn').innerText = (currentMode === "login") ? t.loginBtn : t.signupBtn;
+            document.getElementById('toggleMsg').innerText = (currentMode === "login") ? t.toggleToSignup : t.toggleToLogin;
+            document.getElementById('vibe-prompt').innerText = t.vibe;
+            document.getElementById('welcome-text').firstChild.textContent = t.hi + ", ";
+        }
+
+        function toggleAuth() {
+            currentMode = (currentMode === "login") ? "signup" : "login";
+            document.getElementById('emailInput').style.display = (currentMode === "signup") ? "block" : "none";
+            changeLang(currentLang); // Refresh text
+        }
+
+        function handleAuth() {
+            const u = document.getElementById('userInput').value;
+            const p = document.getElementById('passInput').value;
+            
+            if(u && p) {
+                document.getElementById('auth-screen').style.display = 'none';
+                document.getElementById('inner-world').style.display = 'block';
+                document.getElementById('user-display').innerText = u;
+            } else {
+                const err = document.getElementById('error-text');
+                err.innerText = translations[currentLang].error;
+                err.style.display = "block";
+            }
+        }
+
+        function changeVibe(v) {
+            document.body.className = (v === 'default') ? '' : v + '-mode';
+        }
+    </script>
+</body>
+</html>
